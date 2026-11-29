@@ -1422,6 +1422,14 @@ namespace DDV_SaveEditor_G
             var row = ItemDatabase.Find(id);
             var warnings = new List<string>();
 
+            // A character that comes as a letter has its own note, from a test in the game; the general
+            // "part of a character story" and "not checked by the community" lines would only blur it.
+            if (extraWarning != null && long.TryParse(id, out long giftId) && MailboxGifts.IsGift(giftId))
+            {
+                warnings.Add(extraWarning);
+                return warnings;
+            }
+
             // An UNSAFE item gets the lists' own words below; the general "quest / do not craft"
             // caution would only say the same thing again.
             string? progressionWarning = row != null && ItemDatabase.IsUnsafe(row) ? null : ItemPlacement.GetRiskWarning(row);
@@ -1581,15 +1589,17 @@ namespace DDV_SaveEditor_G
                 return;
             }
 
-            // gra odnotowuje zdobycie flagą w kolekcjach (zostaje też po sprzedaży)
-            int flags = ItemPlacement.MarkCollected(jsonData, id);
+            // gra odnotowuje zdobycie flagą w kolekcjach (zostaje też po sprzedaży);
+            // a letter is not owned yet - the game sets the flag itself when the letter is claimed (tested)
+            int flags = placement.Kind == PlacementKind.MailboxGift ? 0 : ItemPlacement.MarkCollected(jsonData, id);
             RefreshAfterAdd(placement.Kind);
             var itemRow = ItemDatabase.Find(idTxt);
             string safety = ItemDatabase.Get(itemRow, "SAFETY", "");
             string risk = lastAddWarning ?? placement.Warning ?? (safety == "CAUTION"
                 ? "Marked CAUTION in the item lists. Check it in the game."
                 : safety == "UNSAFE" ? "Added despite the UNSAFE warning." : "");
-            string riskSuffix = string.IsNullOrEmpty(risk) ? "" : $"\n⚠ {risk}";
+            // A letter's note was shown in full when it was added; the status line only says what to do next.
+            string riskSuffix = string.IsNullOrEmpty(risk) || placement.Kind == PlacementKind.MailboxGift ? "" : $"\n⚠ {risk}";
 
             AddStatusText.Text = $"Added: {name} ×{amount} → {placement.Label}{extra}" +
                                  (flags > 0 ? $"; marked as collected in {flags} collection(s)" : "") +
@@ -1650,6 +1660,11 @@ namespace DDV_SaveEditor_G
                     (added, extra) = AddPresetWithFurniture(id);
                     break;
 
+                case PlacementKind.MailboxGift:
+                    added = MailboxGifts.Add(jsonData, id);
+                    extra = added ? " — claim the letter in the game's mailbox" : " — already waiting in your mailbox";
+                    break;
+
                 default:
                     added = false;
                     break;
@@ -1678,6 +1693,11 @@ namespace DDV_SaveEditor_G
                 if (placement.Kind is PlacementKind.Mount or PlacementKind.DecorationPreset)
                 {
                     skipped.Add($"{name}: add it on its own ({placement.Label} tab)");
+                    continue;
+                }
+                if (placement.Kind == PlacementKind.MailboxGift)
+                {
+                    skipped.Add($"{name}: add it on its own (it comes as a letter, with its own note)");
                     continue;
                 }
                 var warnings = ItemWarnings(idTxt, placement.Warning);

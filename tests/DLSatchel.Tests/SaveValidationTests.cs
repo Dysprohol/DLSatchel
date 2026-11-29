@@ -29,7 +29,7 @@ namespace DDV.SaveEditor.Tests
                 "Mounts": [ { "MountItemID": 41000003, "BondingLevel": 2, "Unknown": "keep" } ],
                 "ListInventories": {
                   "4": { "CompatibleItemType": "ItemType_Furniture", "Inventory": { "41000001": { "Amount": 1 } } },
-                  "8": { "CompatibleItemType": "ItemType_BoardGame", "Inventory": { "49999999": { "Amount": 1 } } }
+                  "8": { "CompatibleItemType": "ItemType_BoardGame", "Inventory": { "189999999": { "Amount": 1 } } }
                 }
               }
             }
@@ -39,9 +39,10 @@ namespace DDV.SaveEditor.Tests
             var issues = SaveValidationModule.Analyze(save);
 
             Assert.Contains(issues, issue => issue.Level == SaveIssueLevel.Error && issue.Path.Contains("ContainerInventories"));
-            // Items the lists don't know are listed once, by SaveItemIds.NotInCatalog, not as a note per item.
-            Assert.Contains(SaveItemIds.NotInCatalog(save), u => u.Id == 49999999);
-            Assert.DoesNotContain(issues, issue => issue.Message.Contains("49999999"));
+            // Items the lists don't know are listed once, by SaveItemIds.NotInCatalog, not as a note per item
+            // (189999999 is a board game ID by the game's rule, so it fits the board game list).
+            Assert.Contains(SaveItemIds.NotInCatalog(save), u => u.Id == 189999999);
+            Assert.DoesNotContain(issues, issue => issue.Message.Contains("189999999"));
             // An ordinary mount with its full record is nothing to act on, so Check Save stays quiet about it.
             Assert.DoesNotContain(issues, issue => issue.Path == "Player.Mounts[0]");
             Assert.True(JToken.DeepEquals(before, save));

@@ -32,14 +32,27 @@ namespace DDV_SaveEditor_G.Modules
                     if (list.Value["Inventory"] is not JObject items) continue;
                     foreach (var item in items.Properties())
                     {
-                        if (!long.TryParse(item.Name, out long id))
-                        {
+                        if (!long.TryParse(item.Name, out _))
                             issues.Add(new() { Level = SaveIssueLevel.Caution, Path = $"Player.ListInventories.{list.Name}.Inventory.{item.Name}", Message = "An item here has an ID that is not a number. The game may not read it." });
-                            continue;
-                        }
-                        CheckItem(root, id, PlacementKind.ListInventory, list.Name,
-                            $"Player.ListInventories.{list.Name}.Inventory.{item.Name}", issues);
                     }
+                }
+
+                // Where a list entry belongs is decided by the game's own rule on the ID (GameItemRules),
+                // not by the item lists: an entry that fits is fine whatever the lists call it.
+                foreach (var wrong in WrongListEntries.Find(root))
+                    issues.Add(new() { Level = SaveIssueLevel.Error, Path = wrong.Path, Message = WrongListEntries.IssueMessage(wrong) });
+
+                foreach (var reward in QuestRewardSkins.OwnedTooEarly(root))
+                {
+                    string name = ItemDatabase.Get(ItemDatabase.Find(reward.SkinId), "LOCALIZED_DISPLAY_NAME", reward.SkinName);
+                    string? skinList = inventories.Properties()
+                        .FirstOrDefault(p => GameItemRules.ListType(p.Value) == GameItemType.Skin)?.Name;
+                    issues.Add(new()
+                    {
+                        Level = SaveIssueLevel.Caution,
+                        Path = $"Player.ListInventories.{skinList}.Inventory.{reward.SkinId}",
+                        Message = QuestRewardSkins.CheckSaveMessage(reward, name)
+                    });
                 }
             }
 
@@ -157,14 +170,10 @@ namespace DDV_SaveEditor_G.Modules
                 // Also where the game uses it: an old copy (older game versions or tools left these), usually harmless.
                 bool alsoInRightPlace = actual.Kind == PlacementKind.ListInventory &&
                     root["Player"]?["ListInventories"]?[actual.ListKey!]?["Inventory"]?[id.ToString()] != null;
-                // Between two collections the lists can be the ones that are wrong (the game wrote this
-                // save), so it is a warning, not a verdict. Anywhere else it is a real problem.
-                bool bothCollections = actual.Kind == PlacementKind.ListInventory && expected == PlacementKind.ListInventory;
+                // List entries never come here: the game's own rule decides those (WrongListEntries).
                 issues.Add(alsoInRightPlace
                     ? new() { Level = SaveIssueLevel.Info, Path = path, Message = $"{name}: an old extra copy. The one the game uses is in {actual.Label}." }
-                    : bothCollections
-                        ? new() { Level = SaveIssueLevel.Caution, Path = path, Message = $"{name}: the item lists say it belongs in {actual.Label}. If it shows up in the game, leave it." }
-                        : new() { Level = SaveIssueLevel.Error, Path = path, Message = $"{name} is in the wrong place. It belongs in {actual.Label}." });
+                    : new() { Level = SaveIssueLevel.Error, Path = path, Message = $"{name} is in the wrong place. It belongs in {actual.Label}." });
             }
             // Warnings about adding an item (untested paths, the mermaid form) don't concern items you already have.
         }

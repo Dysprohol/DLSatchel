@@ -120,6 +120,37 @@ Skins for the plaza, the castle, shops, stalls, wells and houses are kept by the
 the villagers' styles: click **Styles & Skins**, search for the name (for example "Cherry Blossom")
 and click **Add item**. Most of them are premium items; the lists say to add only one of each.
 
+One skin is different: **Jack's Santa Suit** is the reward of his quest "Dreamlight Day". The game doesn't
+give a skin you already own (from the game's code), and a player's save got stuck at the end of that quest
+with the suit already there. The editor warns you when you add it before the quest is done, and
+**Check Save** tells you when your save is in that state. Not tested in the game.
+
+## Flounder and Sebastian
+
+These two are characters, and the editor adds them in a different way: as a **letter in your mailbox**.
+Type the name in **Item name**, click **Add item** and **Save Changes**. In the game, open your mailbox
+and claim the letter "From your save editor" - the game then adds the character itself (tested in the
+game, version 1.26.2).
+
+Ariel's quest "Undersea Reunion" starts only when the story quest "The Four Guardians" is finished and
+both of them are in your valley. The editor tells you which of the two applies to your save.
+
+Other characters can't be added. The game only hands a character out when the save has no record of it,
+and every story character has one from the start (from the game's code).
+
+## Items in the wrong list
+
+The game keeps furniture, clothes, skins and so on in separate lists, and each list only takes its own
+kind of item. Older tools sometimes put items into the wrong list - a building among furniture, a photo
+frame among Touch of Magic motifs. The game never does that itself, and it doesn't clean it up either:
+tested in the game, it keeps such entries when it saves, and a building put among furniture showed up as
+furniture.
+
+**Check Save** finds these entries with the game's own rule (from the game's code, version 1.26.2) and
+offers to put them right in one go: an item the right list doesn't have yet is moved there, the others
+are taken out. A copy that is already in the right list always stays. Nothing is written until you click
+**Save Changes**.
+
 ## Backpack size
 
 The game's backpack goes up to 42 slots, and any size up to 42 works on any save, even a new one
@@ -166,8 +197,8 @@ say - they are not a guarantee:
 | **UNSAFE** | Broken or a test item that can damage a save. Hidden unless you turn it on. |
 | **UNKNOWN** | The lists say too little about it. |
 
-Every warning says where it comes from - a test in the game, reports from players, or the item
-lists - and says so when nobody has tested it. A plain **CAUTION** item only gets a note in the
+Every warning says where it comes from - a test in the game, the game's own code, reports from players,
+or the item lists - and says so when nobody has tested it. A plain **CAUTION** item only gets a note in the
 status line; a window opens only when there is a real reason: quest items, **UNSAFE**, items the
 community hasn't checked, or a missing expansion. Tired of the questions? Tick **Don't ask again** in
 the window; the warnings then only show in the status line. **Ask before adding items with warnings**

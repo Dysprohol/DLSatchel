@@ -149,13 +149,16 @@ namespace DDV.SaveEditor.Tests
         }
 
         [Fact]
-        public async Task PlumeriaFlowerPath_GoesToFurnitureGroundAlterationInventory()
+        public async Task PlumeriaFlowerPath_IsLandscaping_WhichTheGamesFurnitureListDoesNotTake()
         {
+            // From the game's code (1.26.2): 402xxxxx is FurnitureItemType_Landscaping, its own subtype, and the
+            // game's furniture lists don't name it. The editor used to treat it as GroundAlteration and add it.
             string directory = XlsxBuilder.NewTempDirectory();
             string source = XlsxBuilder.WriteCsv(
                 Path.Combine(directory, "items.csv"),
                 "ID,NAME,LOCALIZED_DISPLAY_NAME,TYPE,CATEGORY\n" +
-                "40200507,Landscaping/Plant!MoanaPlumeriaFlowerPath01,Plumeria Flower Path,Furniture,Landscaping Path\n");
+                "40200507,Landscaping/Plant!MoanaPlumeriaFlowerPath01,Plumeria Flower Path,Furniture,Landscaping Path\n" +
+                "40100001,GroundAlteration/Road01,Old Road,Furniture,\n");
 
             var (catalog, _) = await CatalogHarness.LoadAsync((source, 10));
             ItemDatabase.SetCatalog(catalog);
@@ -180,19 +183,21 @@ namespace DDV.SaveEditor.Tests
             }
             """);
 
-            Placement placement = ItemPlacement.Resolve(save, "40200507");
+            Placement path = ItemPlacement.Resolve(save, "40200507");
+            Assert.Equal(PlacementKind.ListInventory, path.Kind);
+            Assert.Contains("Landscaping", path.Problem);   // a Problem blocks the add
 
-            Assert.Equal(PlacementKind.ListInventory, placement.Kind);
-            Assert.Equal("0", placement.ListKey);
-            Assert.Null(placement.Problem);
-            Assert.Contains("haven't been tested", placement.Warning);
+            Placement road = ItemPlacement.Resolve(save, "40100001");
+            Assert.Equal(PlacementKind.ListInventory, road.Kind);
+            Assert.Equal("0", road.ListKey);
+            Assert.Null(road.Problem);
 
-            var furniture = ListInventoryModule.Map(save, placement.ListKey!);
-            furniture.Rows.Add(40200507L, "?", "?", 1, "?");
-            ListInventoryModule.Save(save, placement.ListKey!, furniture);
+            var furniture = ListInventoryModule.Map(save, road.ListKey!);
+            furniture.Rows.Add(40100001L, "?", "?", 1, "?");
+            ListInventoryModule.Save(save, road.ListKey!, furniture);
 
-            Assert.Equal(1, save["Player"]?["ListInventories"]?["0"]?["Inventory"]?["40200507"]?["Amount"]?.Value<int>());
-            Assert.Equal("ItemMarker_None", save["Player"]?["ListInventories"]?["0"]?["Inventory"]?["40200507"]?["Marker"]?.Value<string>());
+            Assert.Equal(1, save["Player"]?["ListInventories"]?["0"]?["Inventory"]?["40100001"]?["Amount"]?.Value<int>());
+            Assert.Equal("ItemMarker_None", save["Player"]?["ListInventories"]?["0"]?["Inventory"]?["40100001"]?["Marker"]?.Value<string>());
             Assert.Empty((JArray)save["Player"]!["ContainerInventories"]!["0"]!["Inventory"]!);
         }
 

@@ -17,6 +17,7 @@ namespace DDV_SaveEditor_G.Modules
         CookingRecipe,   // Player.Cookbook.Recipes[] – ID przepisu
         CraftingRecipe,  // Player.UnlockedCraftingRecipes[] – ID przepisu
         DecorationPreset, // Player.PremadeDecorationPresets.DecorationPresets[] – ID gotowego presetu
+        MailboxGift,     // Player.Inbox – a letter the player claims in the game; the game adds the item itself
         Unsupported
     }
 
@@ -44,7 +45,7 @@ namespace DDV_SaveEditor_G.Modules
     ///    wg CompatibleItemType, Companion → Pets, Currency → CurrencyAmounts, Tool → Tools,
     ///    ActivityData CookingRecipe/CraftingRecipe → Cookbook / UnlockedCraftingRecipes),
     ///  • prefix NAME to podtyp gry: magazyn mebli przyjmuje tylko FurnitureItemType_* z listy
-    ///    CompatibleFurnitureTypes ("Landscaping/" odpowiada "GroundAlteration"), budynków – BuildingItemType_*,
+    ///    CompatibleFurnitureTypes (ostatecznie decyduje reguła gry na ID: GameItemRules), budynków – BuildingItemType_*,
     ///  • posiłki z dodatków (Meal/Expansion…) mają State.MealData i leżą po 1 w slocie,
     ///    paczki Consummable/* też po 1 w slocie (każda ma własną zawartość),
     ///  • zdobycie przedmiotu gra odnotowuje flagą true we wszystkich CollectionSets, które go zawierają
@@ -134,7 +135,10 @@ namespace DDV_SaveEditor_G.Modules
                     return Unsupported("Memories can't be added by the editor.");
 
                 case "Character":
-                    return Unsupported("This is a character. Characters join your valley through the story; the editor can't add them.");
+                    // Only through a letter the game itself turns into the character, and only the tested ones.
+                    return long.TryParse(id, out long characterId)
+                        ? MailboxGifts.PlacementFor(root, characterId)
+                        : Unsupported("This is a character. Characters join your valley through the story; the editor can't add them.");
 
                 case "Upgrade":
                     return Unsupported("Tool upgrades can't be added by the editor.");
@@ -162,6 +166,11 @@ namespace DDV_SaveEditor_G.Modules
                 string label = ListInventoryModule.DisplayName(type);
                 string? problem = CheckSubtype(li.Value, "CompatibleFurnitureTypes", "FurnitureItemType_", prefix, name)
                                ?? CheckSubtype(li.Value, "CompatibleBuildingTypes", "BuildingItemType_", prefix, name);
+                // The game's own rule on the ID (its code, 1.26.2) also covers items without an internal name.
+                if (problem == null && long.TryParse(id, out long numericId) &&
+                    GameItemRules.CheckFit(li.Value, numericId) == ListFit.WrongSubtype)
+                    problem = $"This item ({GameItemRules.SubtypeName(numericId)}) doesn't fit in your {label} list. " +
+                              $"From the game's code (version {GameItemRules.GameVersion}): the game never puts it there.";
                 bool restricted = li.Value["CompatibleFurnitureTypes"] != null || li.Value["CompatibleBuildingTypes"] != null;
                 return new Placement
                 {
@@ -191,14 +200,9 @@ namespace DDV_SaveEditor_G.Modules
             if (constraint["List"] is not JArray allowed)
                 return "The editor can't read which items fit here, so it won't add this one.";
 
-            // Game item names use the `Landscaping/` namespace for paths, while
-            // ListInventories declares those same items as GroundAlteration.
-            // For example 40200507 is `Landscaping/Plant!MoanaPlumeriaFlowerPath01`
-            // and the save's furniture inventory allows FurnitureItemType_GroundAlteration.
-            string subtypeName = typePrefix == "FurnitureItemType_" && prefix == "Landscaping"
-                ? "GroundAlteration"
-                : prefix;
-            string subtype = typePrefix + subtypeName;
+            // `Landscaping/` items (40200507 Plumeria Flower Path, IDs 402xxxxx) are their own subtype in the
+            // game's code (FurnitureItemType_Landscaping, 1.26.2), not GroundAlteration as the editor once assumed.
+            string subtype = typePrefix + prefix;
             return allowed.Any(a => a.ToString() == subtype)
                 ? null
                 : $"This item ({prefix}) doesn't fit here; the game won't accept it.";
@@ -296,6 +300,9 @@ namespace DDV_SaveEditor_G.Modules
             if (name.StartsWith("Mount/", StringComparison.OrdinalIgnoreCase) && ItemDatabase.Get(row, "TYPE", "") == "Companion" &&
                 root["Player"]?["Mounts"] is JArray { Count: 0 })
                 warnings.Add("No mounts unlocked in this save yet. A player reported a white screen after adding a horse this early.");
+
+            if (long.TryParse(ItemDatabase.Get(row, "ID", ""), out long id) && QuestRewardSkins.AddWarning(root, id) is string reward)
+                warnings.Add(reward);
             return warnings;
         }
 

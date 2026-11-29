@@ -80,9 +80,31 @@ namespace DDV_SaveEditor_G
             AddStatusText.Text = $"Removed {critters.Count} critter(s) from your companions. Click Save Changes to keep this.";
         }
 
+        /// <summary>
+        /// List entries the game itself never puts there (its own rule on the ID, GameItemRules): one question,
+        /// then only those entries go from the editor's tables; Save Changes writes it.
+        /// </summary>
+        private void OfferToRemoveWrongListEntries()
+        {
+            if (jsonData == null) return;
+            // Entries already removed in the editor (not saved yet) are not asked about again.
+            var wrong = WrongListEntries.Find(jsonData)
+                .Where(e => GetStorageTable(e.ListKey)?.AsEnumerable()
+                    .Any(r => r.RowState != DataRowState.Deleted && r.Field<long>("Item ID") == e.Id) == true)
+                .ToList();
+            if (wrong.Count == 0) return;
+            if (MessageBox.Show(WrongListEntries.RepairQuestion(wrong),
+                                "Check Save", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+                return;
+            var (moved, removed) = WrongListEntries.Repair(wrong, GetStorageTable);
+            if (moved + removed > 0)
+                AddStatusText.Text = $"Lists put right: {moved} item(s) moved to the list they belong in, {removed} taken out. Click Save Changes to keep this.";
+        }
+
         private void OfferToRemoveRiskyAdditions()
         {
             OfferToRemoveCritterCompanions();
+            OfferToRemoveWrongListEntries();
             if (jsonData == null || FirstBackup() is not JObject before) return;
             var risky = RiskyAdditions.Find(jsonData, before);
             var strong = risky.Where(r => !r.OnlyUnchecked).ToList();

@@ -72,7 +72,8 @@ namespace DDV_SaveEditor_G.Modules
             ["UnlockedCraftingRecipes"] = "Crafting recipes",
             ["CollectionSets"] = "Collection progress",
             ["PremadeDecorationPresets"] = "Decoration presets",
-            ["MemoryShards"] = "Memories"
+            ["MemoryShards"] = "Memories",
+            ["Inbox"] = "Mailbox"
         };
 
         /// <summary>
