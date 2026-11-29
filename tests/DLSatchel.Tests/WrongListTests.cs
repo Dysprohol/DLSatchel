@@ -163,6 +163,7 @@ namespace DDV.SaveEditor.Tests
             Assert.Contains("Mini-Casita (20000074) is a building sitting in your Furniture list", casita);
             Assert.Contains("from the game's code (version 1.26.2)", casita, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Tested in the game", casita);
+            Assert.Contains("the Replace menu no longer opened for a path", casita);
             Assert.Contains("Your Buildings list has it too, so taking this entry out loses nothing", casita);
 
             string gown = errors.Single(e => e.Path.EndsWith("170000054", StringComparison.Ordinal)).Message;
@@ -268,7 +269,8 @@ namespace DDV.SaveEditor.Tests
             Assert.Contains("\"Dreamlight Day\"", caution.Message);
             Assert.Contains("A player's save got stuck", caution.Message);
             Assert.Contains("version 1.26.2", caution.Message);
-            Assert.Contains("Not tested in the game", caution.Message);
+            Assert.Contains("a quest can't finish while one of its rewards can't be added", caution.Message);
+            Assert.Contains("Not tested in the game by us", caution.Message);
             Assert.Empty(SaveValidationModule.Analyze(done));
 
             // Amount 0 is not owned.

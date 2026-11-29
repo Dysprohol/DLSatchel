@@ -123,10 +123,11 @@ and click **Add item**. Most of them are premium items; the lists say to add onl
 To use one in the game, open furniture mode, click the plaza or the building itself and choose **Replace**:
 the new look is offered there (tested in the game with the plaza, version 1.26.2).
 
-One skin is different: **Jack's Santa Suit** is the reward of his quest "Dreamlight Day". The game doesn't
-give a skin you already own (from the game's code), and a player's save got stuck at the end of that quest
-with the suit already there. The editor warns you when you add it before the quest is done, and
-**Check Save** tells you when your save is in that state. Not tested in the game.
+One skin is different: **Jack's Santa Suit** is the reward of his quest "Dreamlight Day". From the game's
+code: a quest can't finish while one of its rewards can't be added, and a skin you already own can't be
+added. A player's save got stuck at the end of that quest this way. The editor warns you when you add the
+suit before the quest is done, and **Check Save** tells you when your save is in that state. Not tested in
+the game by us.
 
 ## Flounder and Sebastian
 
@@ -136,7 +137,8 @@ and claim the letter "From your save editor" - the game then adds the character 
 game, version 1.26.2).
 
 Ariel's quest "Undersea Reunion" starts only when the story quest "The Four Guardians" is finished and
-both of them are in your valley. The editor tells you which of the two applies to your save.
+both of them are in your valley. The editor tells you which of the two applies to your save. No other
+quest in the game's data uses these two.
 
 Other characters can't be added. The game only hands a character out when the save has no record of it,
 and every story character has one from the start (from the game's code).
@@ -145,14 +147,20 @@ and every story character has one from the start (from the game's code).
 
 The game keeps furniture, clothes, skins and so on in separate lists, and each list only takes its own
 kind of item. Older tools sometimes put items into the wrong list - a building among furniture, a photo
-frame among Touch of Magic motifs. The game never does that itself, and it doesn't clean it up either:
-tested in the game, it keeps such entries when it saves, and a building put among furniture showed up as
-furniture.
+frame among Touch of Magic motifs. The game never does that itself, and it doesn't clean it up either.
+Tested in the game: it keeps such entries when it saves; a building put among furniture showed up as
+furniture, and with it there **Replace** no longer opened for a path. From the game's code, the same goes
+for doors and fences.
 
 **Check Save** finds these entries with the game's own rule (from the game's code, version 1.26.2) and
 offers to put them right in one go: an item the right list doesn't have yet is moved there, the others
 are taken out. A copy that is already in the right list always stays. Nothing is written until you click
 **Save Changes**.
+
+## Moonstones
+
+Moonstones are kept online with your account, not in the save. Tested in the game: when it starts, it
+replaces the amount in the save with your account's balance, so the editor can't change them.
 
 ## Backpack size
 

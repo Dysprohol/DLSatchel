@@ -72,6 +72,7 @@ namespace DDV_SaveEditor_G.Modules
                   $"(from the game's data, version {GameItemRules.GameVersion}).";
             return $"Tested in the game (version {GameItemRules.GameVersion}): the editor puts a letter in your mailbox. Open the " +
                    "mailbox in the game and claim it - the game then adds the character itself. " + quest +
+                   " No other quest in the game's data uses these two." +
                    " In the game these two come with a paid edition; if you buy it later, its letter holds them too, and what " +
                    "the game does then is not tested.";
         }

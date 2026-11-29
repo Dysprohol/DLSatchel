@@ -53,6 +53,8 @@ namespace DDV_SaveEditor_G.Modules
     /// </summary>
     internal static class ItemPlacement
     {
+        private const string MoonstoneId = "80100000";
+
         private const string MealState = "{\"MealData\":{\"IngredientsUsed\":[],\"SceneRestriction\":null}}";
 
         public static Placement Resolve(JObject root, string id)
@@ -119,7 +121,15 @@ namespace DDV_SaveEditor_G.Modules
                         : Unsupported("This kind of companion can't be added by the editor.");
 
                 case "Currency":
-                    return new Placement { Kind = PlacementKind.Currency, Label = "Currency" };
+                    return new Placement
+                    {
+                        Kind = PlacementKind.Currency, Label = "Currency",
+                        // Seen in every game test (1.26.2): a save with 1,700 came back with the account's 50.
+                        Warning = id == MoonstoneId
+                            ? $"Tested in the game (version {GameItemRules.GameVersion}): Moonstones are kept online with your account. " +
+                              "When the game starts it replaces the amount in your save with your account's balance, so adding them here changes nothing."
+                            : null
+                    };
 
                 case "Tool":
                     return new Placement { Kind = PlacementKind.Tool, Label = "Tools & Accessories" };

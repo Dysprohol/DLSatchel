@@ -30,7 +30,10 @@ namespace DDV_SaveEditor_G.Modules
     /// Finds and removes list entries that break the game's own rule (GameItemRules, from the game's code 1.26.2).
     /// Game-written saves have none; tools put them there. Tested in the game (1.26.2): the game keeps such
     /// entries through its own saves and shows them in that list - a building put among furniture was offered
-    /// as furniture.
+    /// as furniture, and with it in the furniture list Replace (R) on a path tile did nothing: the game logged
+    /// "InvalidCastException: Item Building/House/Mirabel_House cannot be converted to FurnitureItem".
+    /// From the game's code: doors, paths and fences take their replacements from the furniture list, the player's
+    /// house from the building list; the plaza, the castle, stalls and villager houses are not affected.
     /// </summary>
     public static class WrongListEntries
     {
@@ -109,7 +112,8 @@ namespace DDV_SaveEditor_G.Modules
             string source = $" From the game's code (version {GameItemRules.GameVersion}): the game never puts it there itself.";
             string seen = e.Fit == ListFit.WrongSubtype
                 ? " What the game does with such an entry is not tested."
-                : " Tested in the game: it keeps such entries when it saves, and a building put among furniture showed up as furniture.";
+                : " Tested in the game: it keeps such entries when it saves. A building put among furniture showed up as furniture, " +
+                  "and with it there the Replace menu no longer opened for a path.";
             string loss = e.RightListLabel == null
                 ? GameItemRules.TypeOf(e.Id) == GameItemType.Tool
                     ? " Tools and held items are kept with your tools, not in a list, so taking this entry out removes it from your lists."
@@ -131,7 +135,7 @@ namespace DDV_SaveEditor_G.Modules
             if (entries.Count > 15) lines.Add($"… and {entries.Count - 15} more");
             return $"{entries.Count} item(s) are in a list the game never puts them in (from the game's code, " +
                    $"version {GameItemRules.GameVersion}). Tested in the game: it keeps them when it saves, and a building put " +
-                   "among furniture showed up as furniture.\n\n" +
+                   "among furniture stopped the Replace menu from opening for a path.\n\n" +
                    string.Join("\n", lines) + "\n\n" +
                    "Items that belong in another list of yours are moved there, the rest are taken out; a copy already " +
                    "in the right list stays. Do it? Nothing is written until you click Save Changes.";

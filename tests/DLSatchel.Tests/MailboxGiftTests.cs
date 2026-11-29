@@ -62,6 +62,7 @@ namespace DDV.SaveEditor.Tests
                 Assert.Null(placement.Problem);
                 Assert.Contains("Tested in the game", placement.Warning);
                 Assert.Contains("claim", placement.Warning, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("No other quest in the game's data uses these two.", placement.Warning);
             }
 
             // Dory has a record from the start: the game would not hand her out (from its code).

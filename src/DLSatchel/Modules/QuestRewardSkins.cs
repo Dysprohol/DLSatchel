@@ -8,8 +8,10 @@ namespace DDV_SaveEditor_G.Modules
     public sealed record QuestRewardSkin(long SkinId, string SkinName, long MissionId, string QuestName);
 
     /// <summary>
-    /// Skins that are quest rewards. The game's code (Profile.CanAddItem, 1.26.2) refuses a skin the player
-    /// already owns, so owning one before its quest is done can leave the quest unable to finish.
+    /// Skins that are quest rewards. From the game's code (1.26.2): ending a mission first tries all its rewards
+    /// (EndMission -> Profile.TryToAddItemsDryRun); if one can't be added the mission is not ended at all - no rewards,
+    /// no next mission, no mailbox fallback. Profile.CanAddItem refuses a skin the player already owns, so owning a
+    /// reward skin before its quest is done leaves the quest unable to finish.
     /// Of all quests in the game data (1.26.2) exactly one gives a skin; add more here if a game update brings them.
     /// </summary>
     public static class QuestRewardSkins
@@ -48,17 +50,19 @@ namespace DDV_SaveEditor_G.Modules
         /// <summary>Check Save's caution for a reward skin owned before its quest is done.</summary>
         public static string CheckSaveMessage(QuestRewardSkin r, string name) =>
             $"{name} ({r.SkinId}) is in your skins, but the quest \"{r.QuestName}\" is not done yet - and that quest gives this " +
-            $"skin as its reward. From the game's code and data (version {GameItemRules.GameVersion}): the game doesn't give a " +
-            "skin you already own. A player's save got stuck at the end of this quest with the skin already there; taking the " +
-            "skin out fixed it. Not tested in the game. Take the skin out (Styles & Skins tab) until the quest is done - the quest gives it to you.";
+            $"skin as its reward. From the game's code and data (version {GameItemRules.GameVersion}): a quest can't finish while " +
+            "one of its rewards can't be added, and a skin you already own can't be added. A player's save got stuck at the end " +
+            "of this quest that way; taking the skin out fixed it. Not tested in the game by us. Take the skin out (Styles & Skins " +
+            "tab) until the quest is done - the quest gives it to you.";
 
         /// <summary>The warning before adding a reward skin; null when the save has finished its quest.</summary>
         public static string? AddWarning(JObject root, long id)
         {
             if (!Table.TryGetValue(id, out var r) || QuestCompleted(root, r.MissionId)) return null;
             return $"The quest \"{r.QuestName}\" gives this skin as its reward, and this save hasn't finished it. From the game's " +
-                   $"code and data (version {GameItemRules.GameVersion}): the game doesn't give a skin you already own. A player's " +
-                   "save got stuck at the end of this quest with the skin already there. Not tested in the game. Finish the quest instead - it gives you the skin.";
+                   $"code and data (version {GameItemRules.GameVersion}): a quest can't finish while one of its rewards can't be added, " +
+                   "and a skin you already own can't be added. A player's save got stuck at the end of this quest that way. " +
+                   "Not tested in the game by us. Finish the quest instead - it gives you the skin.";
         }
     }
 }
