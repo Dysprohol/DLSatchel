@@ -14,6 +14,7 @@ namespace DDV_SaveEditor_G
         {
             base.OnStartup(e);
             DarkTitleBar.RegisterForAllWindows();
+            DataGridSorting.Register();
             this.DispatcherUnhandledException += (s, args) =>
             {
                 Debug.WriteLine($"UNHANDLED: {args.Exception}");

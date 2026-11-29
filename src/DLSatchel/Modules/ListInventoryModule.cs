@@ -45,7 +45,7 @@ namespace DDV_SaveEditor_G.Modules
             "Trimming" => "Trimmings",
             "Building" => "Buildings",
             "TouchOfMagic" => "Touch of Magic",
-            "Skin" => "Character Styles",
+            "Skin" => "Styles & Skins",
             "AvatarFeature" => "Avatar Features",
             "PhotoMode" => "Photo Mode",
             "MountGear" => "Mount Gear",

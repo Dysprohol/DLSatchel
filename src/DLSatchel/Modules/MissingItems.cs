@@ -117,7 +117,7 @@ namespace DDV_SaveEditor_G.Modules
             // Warnings first: an item marked "can bug" or "do not craft" must never ride along in a
             // ticked group just because it also comes from an event or the shop. These are the same
             // items a single Add item asks about.
-            if (ContainsAny(text.Replace("'", ""), HardCautions))
+            if (ContainsAny(ItemPlacement.WithoutOnlyOneNote(text).Replace("'", ""), HardCautions))
                 return MissingGroup.Other;
             if (ItemPlacement.GetRiskWarning(row) != null)
                 return name.Contains("Mission!", StringComparison.OrdinalIgnoreCase) ? MissingGroup.Quest : MissingGroup.Other;

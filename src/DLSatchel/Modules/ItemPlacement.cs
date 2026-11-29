@@ -204,13 +204,23 @@ namespace DDV_SaveEditor_G.Modules
                 : $"This item ({prefix}) doesn't fit here; the game won't accept it.";
         }
 
+        /// <summary>
+        /// "Premium item (Don't craft more than one)": the lists call adding an item "crafting", so this means
+        /// "add only one" - it is not the "don't craft early / before the quest" kind of warning.
+        /// </summary>
+        private static readonly System.Text.RegularExpressions.Regex OnlyOneNote = new(
+            @"(?i)\bdo(?:n'?t| not) craft more than (?:one|1)\b", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        /// <summary>The text without "don't craft more than one", so it doesn't read as a risk.</summary>
+        public static string WithoutOnlyOneNote(string text) => OnlyOneNote.Replace(text, "");
+
         public static string? GetRiskWarning(DataRow? row)
         {
             if (row == null) return null;
             string name = ItemDatabase.Get(row, "NAME", "");
             string type = ItemDatabase.Get(row, "TYPE", "");
             string category = ItemDatabase.Get(row, "CATEGORY", "");
-            string metadata = string.Join(" ", row.ItemArray.OfType<string>());
+            string metadata = WithoutOnlyOneNote(string.Join(" ", row.ItemArray.OfType<string>()));
             bool doNotCraft = metadata.Contains("DO NOT CRAFT", StringComparison.OrdinalIgnoreCase) ||
                               metadata.Contains("DON'T CRAFT", StringComparison.OrdinalIgnoreCase) ||
                               metadata.Contains("DONT CRAFT", StringComparison.OrdinalIgnoreCase);

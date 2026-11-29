@@ -1450,7 +1450,7 @@ namespace DDV_SaveEditor_G
                 // Only worth a question when the list talks about quests or breakage; a plain
                 // CAUTION ("Event Reward") shows in the status line after adding instead.
                 string notes = ItemDatabase.Get(row, "NOTES", "");
-                if (System.Text.RegularExpressions.Regex.IsMatch(notes, "(?i)quest|mission|bug|break|don'?t|do not"))
+                if (System.Text.RegularExpressions.Regex.IsMatch(ItemPlacement.WithoutOnlyOneNote(notes), "(?i)quest|mission|bug|break|don'?t|do not"))
                     warnings.Add($"The community list says: \"{notes.Trim()}\"");
             }
             else if (progressionWarning == null && ItemDatabase.Get(row, "SAFETY", "") == "UNKNOWN")

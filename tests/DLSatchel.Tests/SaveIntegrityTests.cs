@@ -383,5 +383,36 @@ namespace DDV.SaveEditor.Tests
                 Assert.True(placement.Kind != PlacementKind.Unsupported || !string.IsNullOrWhiteSpace(placement.Problem));
             }
         }
+
+        /// <summary>
+        /// The item list shows a collection's items by KIND; Add item puts them by the game's TYPE. When the two
+        /// disagree, an item is listed under one collection and lands in another - the pink plaza skins were
+        /// listed under Buildings but go to the styles and skins, so nobody could find them there.
+        /// </summary>
+        [Fact]
+        public async Task EveryItem_IsListedUnderTheCollectionItIsAddedTo()
+        {
+            if (!await LoadListsAsync()) return;
+            var save = SaveFiles().Select(f => Read(f).Json)
+                .OrderByDescending(j => (j["Player"]?["ListInventories"] as JObject)?.Count ?? 0)
+                .FirstOrDefault();
+            if (save == null) return;
+            var listTypes = ListInventoryModule.GetInventories(save).ToDictionary(i => i.Key, i => i.ItemType);
+
+            var wrong = new List<string>();
+            foreach (DataRow row in ItemDatabase.Table!.Rows)
+            {
+                var placement = ItemPlacement.Resolve(save, ItemDatabase.Get(row, "ID", "0"));
+                if (placement.Kind != PlacementKind.ListInventory || placement.ListKey == null) continue;
+                if (!listTypes.TryGetValue(placement.ListKey, out var listType)) continue;
+                if (!Enum.TryParse<DDV_SaveEditor_G.Data.ItemKind>(listType, true, out var listKind)) continue;
+                string kind = ItemDatabase.Get(row, "KIND", "");
+                if (!string.Equals(kind, listKind.ToString(), StringComparison.OrdinalIgnoreCase))
+                    wrong.Add($"{kind} -> {listType} | {ItemDatabase.Get(row, "CATEGORY", "(no category)")}");
+            }
+            foreach (var g in wrong.GroupBy(w => w).OrderByDescending(g => g.Count()))
+                _output.WriteLine($"{g.Count(),5}  listed as {g.Key}");
+            Assert.Empty(wrong);
+        }
     }
 }
