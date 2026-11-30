@@ -1343,6 +1343,7 @@ namespace DDV_SaveEditor_G
             ScrollViewer.SetVerticalScrollBarVisibility(grid, ScrollBarVisibility.Auto);
             ScrollViewer.SetHorizontalScrollBarVisibility(grid, ScrollBarVisibility.Auto);
             DataGridSorting.SetPlainColumnNames(grid, true);
+            DataGridAmounts.SetNoNegativeAmounts(grid, true);
             grid.Columns.Add(new DataGridTextColumn { Header = "Item ID", Binding = new System.Windows.Data.Binding("[Item ID]"), IsReadOnly = true, Width = DataGridLength.Auto });
             grid.Columns.Add(new DataGridTextColumn { Header = "Name", Binding = new System.Windows.Data.Binding("[Name]"), IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
             grid.Columns.Add(new DataGridTextColumn { Header = "In-game Name", Binding = new System.Windows.Data.Binding("[Localized Name]"), IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });

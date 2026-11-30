@@ -339,6 +339,8 @@
             <Setter Property="CanUserResizeRows" Value="False"/>
             <!-- Column headers sort by the plain column name; without it a header click closed the editor. -->
             <Setter Property="local:DataGridSorting.PlainColumnNames" Value="True"/>
+            <!-- An Amount below 0 is not taken. -->
+            <Setter Property="local:DataGridAmounts.NoNegativeAmounts" Value="True"/>
             <Style.Resources>
                 <!-- The corner square between the two scroll bars uses the system control colour. -->
                 <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#0E1830"/>

@@ -370,11 +370,11 @@
                         <DataGrid Name="PlayerInventoryDataGrid" AutoGenerateColumns="False" CanUserAddRows="False"
                                   ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Item ID" Binding="{Binding [Item ID]}" Width="Auto"/>
-                                <DataGridTextColumn Header="Name" Binding="{Binding [Name]}" Width="2*"/>
-                                <DataGridTextColumn Header="In-game Name" Binding="{Binding [LOCALIZED_DISPLAY_NAME]}" Width="2*"/>
+                                <DataGridTextColumn Header="Item ID" Binding="{Binding [Item ID]}" IsReadOnly="True" Width="Auto"/>
+                                <DataGridTextColumn Header="Name" Binding="{Binding [Name]}" IsReadOnly="True" Width="2*"/>
+                                <DataGridTextColumn Header="In-game Name" Binding="{Binding [LOCALIZED_DISPLAY_NAME]}" IsReadOnly="True" Width="2*"/>
                                 <DataGridTextColumn Header="Amount" Binding="{Binding [Amount]}" Width="Auto"/>
-                                <DataGridTextColumn Header="Category" Binding="{Binding [Category]}" Width="*"/>
+                                <DataGridTextColumn Header="Category" Binding="{Binding [Category]}" IsReadOnly="True" Width="*"/>
                             </DataGrid.Columns>
                         </DataGrid>
                     </TabItem>
