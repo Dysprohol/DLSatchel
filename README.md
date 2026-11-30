@@ -53,7 +53,8 @@ handles that by itself. Before every save it makes a backup, so you can always g
    ![Finding and adding an item](docs/img/screen-add-item.png?v=1.6.1)
 
 6. To remove something, click a collection in the middle (for example **Furniture**) - it opens on the
-   right - select the item there and click **Remove selected**. Coins and level are at the top left.
+   right - select the item there and click **Remove selected**. Looking for one item? Type its ID or part of
+   its name in **Find** above the list. Coins and level are at the top left.
 
    ![Your furniture](docs/img/screen-collection.png?v=1.6.1)
 

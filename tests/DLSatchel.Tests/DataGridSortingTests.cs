@@ -1,11 +1,15 @@
 using System;
 using System.Data;
+using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
 using System.Threading;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Threading;
 using DDV_SaveEditor_G;
 using Xunit;
 
@@ -62,6 +66,58 @@ namespace DDV.SaveEditor.Tests
                 var error = Assert.ThrowsAny<Exception>(() => ClickHeader(grid, name));
                 Assert.Contains("[Name]", error.Message);
             });
+        }
+
+        /// <summary>
+        /// The 1.5.6 fix waited for a Loaded class handler that WPF never raised for these grids, so in the real
+        /// window nothing was attached and the crash came back (forum, 1.6.1). This runs a real window: the grid sits in
+        /// a tab that is shown later, and nothing calls Attach by hand - only the style setter the app uses.
+        /// </summary>
+        [Fact]
+        public void InARealWindow_TheStyleSetterAlone_MakesHeaderClicksSort()
+        {
+            OnSta(() =>
+            {
+                var (grid, name) = CollectionGrid();
+                var style = new Style(typeof(DataGrid));
+                style.Setters.Add(new Setter(DataGridSorting.PlainColumnNamesProperty, true));
+                var tabs = new TabControl();
+                tabs.Items.Add(new TabItem { Header = "first", Content = new TextBlock { Text = "x" } });
+                tabs.Items.Add(new TabItem { Header = "collection", Content = grid });
+                var window = new Window
+                {
+                    Content = tabs, Left = -20000, Top = -20000, Width = 400, Height = 300,
+                    ShowActivated = false, ShowInTaskbar = false, WindowStyle = WindowStyle.None
+                };
+                window.Resources.Add(typeof(DataGrid), style);
+                try
+                {
+                    window.Show();
+                    tabs.SelectedIndex = 1;
+                    Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                    Assert.True(grid.IsLoaded);
+                    ClickHeader(grid, name);
+                    Assert.Equal(new[] { "Apple Basket", "Basic Chair", "Memory Frame" }, Names(grid));
+                }
+                finally { window.Close(); }
+            });
+        }
+
+        private static string RepoRoot([CallerFilePath] string here = "") =>
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
+
+        [Fact]
+        public void TheAppWideDataGridStyle_SetsIt()
+        {
+            string app = File.ReadAllText(Path.Combine(RepoRoot(), "src", "DLSatchel", "App.xaml"));
+            int style = app.IndexOf("<Style TargetType=\"DataGrid\">", StringComparison.Ordinal);
+            Assert.True(style >= 0, "App.xaml has no implicit DataGrid style");
+            int end = app.IndexOf("</Style>", style, StringComparison.Ordinal);
+            Assert.Contains("<Setter Property=\"local:DataGridSorting.PlainColumnNames\" Value=\"True\"/>", app[style..end]);
+            // No DataGrid in the editor sets its own Style, which would replace the app-wide one.
+            foreach (string xaml in Directory.GetFiles(Path.Combine(RepoRoot(), "src", "DLSatchel", "Views"), "*.xaml"))
+                foreach (string tag in File.ReadAllText(xaml).Split("<DataGrid ").Skip(1).Select(s => s[..s.IndexOf('>')]))
+                    Assert.DoesNotContain("Style=", tag);
         }
 
         [Fact]

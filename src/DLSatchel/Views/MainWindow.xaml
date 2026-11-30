@@ -545,6 +545,7 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
                     <Grid Grid.Row="0">
@@ -559,7 +560,12 @@
                                 Margin="0,0,4,6" VerticalAlignment="Top" Visibility="Collapsed" Click="AddAllMissing_Click"
                                 ToolTip="Add one of every item of this collection that you don't have yet. You choose which kinds (shop, event, quest…) first."/>
                     </Grid>
-                    <ContentPresenter Grid.Row="1" Content="{Binding SelectedContent, ElementName=InventoryTabs}"/>
+                    <DockPanel Grid.Row="1" Margin="6,0,4,6">
+                        <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource MutedStarlight}"/>
+                        <TextBox Name="CollectionSearchBox" Height="26" MinHeight="26" Padding="6,2" TextChanged="CollectionSearchBox_TextChanged"
+                                 ToolTip="Type an item ID or part of a name to show only those rows of this collection. Nothing in your save changes."/>
+                    </DockPanel>
+                    <ContentPresenter Grid.Row="2" Content="{Binding SelectedContent, ElementName=InventoryTabs}"/>
                 </Grid>
             </GroupBox>
         </Grid>

@@ -292,6 +292,7 @@ namespace DDV_SaveEditor_G
             HighlightOwnershipCheckBox.IsEnabled = true;
             UpdateCatalogOwnership();
 
+            CollectionSearchBox.Text = "";
             PopulatePlayerFields();
             RefreshInventoryDataGrid();
             PopulatePets();
@@ -745,6 +746,29 @@ namespace DDV_SaveEditor_G
             AddItemButton.IsEnabled = !readOnlyTab;
             RemoveSelectedButton.IsEnabled = !readOnlyTab && CurrentTab is not ("Tools" or "Presets" or "Mounts");
             UpdateCollectionHelpText();
+            ApplyCollectionFilter();
+        }
+
+        private void CollectionSearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyCollectionFilter();
+
+        /// <summary>The table shown under "Your Collection" now.</summary>
+        private DataGrid? VisibleCollectionGrid => CurrentTab switch
+        {
+            "Backpack" => PlayerInventoryDataGrid,
+            "Pets" => PetDataGrid,
+            "Mounts" => MountsDataGrid,
+            "Tools" => ToolsDataGrid,
+            "Presets" => PresetsDataGrid,
+            "Clothes" => ClothesDataGrid,
+            _ => CurrentStorageGrid
+        };
+
+        /// <summary>Shows only the rows of the visible collection that match the Find box (an ID or part of a name).</summary>
+        private void ApplyCollectionFilter()
+        {
+            if (CollectionSearchBox == null || VisibleCollectionGrid?.ItemsSource is not DataView view) return;
+            try { view.RowFilter = CollectionFilter.Build(view.Table, CollectionSearchBox.Text); }
+            catch (Exception ex) when (ex is EvaluateException or SyntaxErrorException) { view.RowFilter = string.Empty; }
         }
 
         private void UpdateCollectionHelpText()
@@ -1318,6 +1342,7 @@ namespace DDV_SaveEditor_G
             };
             ScrollViewer.SetVerticalScrollBarVisibility(grid, ScrollBarVisibility.Auto);
             ScrollViewer.SetHorizontalScrollBarVisibility(grid, ScrollBarVisibility.Auto);
+            DataGridSorting.SetPlainColumnNames(grid, true);
             grid.Columns.Add(new DataGridTextColumn { Header = "Item ID", Binding = new System.Windows.Data.Binding("[Item ID]"), IsReadOnly = true, Width = DataGridLength.Auto });
             grid.Columns.Add(new DataGridTextColumn { Header = "Name", Binding = new System.Windows.Data.Binding("[Name]"), IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
             grid.Columns.Add(new DataGridTextColumn { Header = "In-game Name", Binding = new System.Windows.Data.Binding("[Localized Name]"), IsReadOnly = true, Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
@@ -1611,6 +1636,7 @@ namespace DDV_SaveEditor_G
             if (kind == PlacementKind.Mount) PopulateMounts();
             if (kind == PlacementKind.Tool) PopulateTools();
             if (kind == PlacementKind.DecorationPreset) PopulatePresets();
+            ApplyCollectionFilter();   // a refilled table starts unfiltered
         }
 
         /// <summary>Puts one item where the game keeps it. No questions; the caller confirmed.</summary>
