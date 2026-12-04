@@ -163,6 +163,18 @@ are taken out. A copy that is already in the right list always stays. Nothing is
 Moonstones are kept online with your account, not in the save. Tested in the game: when it starts, it
 replaces the amount in the save with your account's balance, so the editor can't change them.
 
+## Blue chests
+
+The game puts blue chests out in your valley every day. Opening one needs the game's server. To get rid
+of them, tick **Blue chests: Stop them** (under your coins) and click **Save Changes**: the editor takes
+the chests out of your valley and stops the game from putting new ones out. Untick it and save to get
+them back.
+
+Tested in the game (PC, online): with only the chests removed, the game put a new one out as soon as the
+save loaded; with the box ticked, none came back and the game kept the setting when it saved. Not
+tested: several days in a row and copies of the game that run without the server. If you play online,
+you lose the daily reward from these chests.
+
 ## Backpack size
 
 The game's backpack goes up to 42 slots, and any size up to 42 works on any save, even a new one
@@ -248,7 +260,9 @@ Every time you click **Save Changes**, the editor first copies your save. To go 
 just those out again.
 
 The copies sit next to your save (`profile.json.bak` and `profile.json.backup-<date>`); **Open
-folder** in the same window shows them.
+folder** in the same window shows them. When the editor opens your save it also writes a readable copy
+there, `profile_decoded.json`. That copy is only for reading: the game reads `profile.json`, so make
+changes in the editor.
 
 ## Found a problem?
 

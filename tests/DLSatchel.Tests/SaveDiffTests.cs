@@ -56,13 +56,16 @@ namespace DDV.SaveEditor.Tests
                 "$.Player.Pets",
                 "$.Player.Xp",
                 "$.Player.SomethingNew",
-                "$.World.GridCollection.Grids.3.Objects.213.State"
+                "$.World.GridCollection.Grids.3.Objects.213.State",
+                "$.World.RecurringEvents.93.ItemSpawning.NextOccurrence",
+                "$.World.SomethingElse.1"
             });
 
             Assert.Equal(new[]
             {
                 "Backpack", "Furniture", "Trimmings", "Wardrobe", "Star Coins", "Currencies",
-                "Companions", "XP", "Player › SomethingNew", "World › GridCollection"
+                "Companions", "XP", "Player › SomethingNew", "Things placed in your valley",
+                "Blue chests (when the game puts new ones out)", "World › SomethingElse"
             }, names);
 
             var summary = SaveDiffModule.ReadableSummary(save, new[]

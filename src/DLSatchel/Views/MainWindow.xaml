@@ -126,6 +126,10 @@
                     <!-- Row 4 -->
                     <TextBlock Grid.Row="4" Grid.Column="0" Text="Storybook Magic:" VerticalAlignment="Center" Margin="0,2"/>
                     <TextBox   Grid.Row="4" Grid.Column="1" Name="StorybookMagicBox" Height="24" MinHeight="24" Padding="5,2"/>
+                    <TextBlock Grid.Row="4" Grid.Column="2" Text="Blue chests:"     VerticalAlignment="Center" Margin="10,2,0,2"/>
+                    <CheckBox  Grid.Row="4" Grid.Column="3" Name="StopBlueChestsCheckBox" Content="Stop them"
+                               VerticalAlignment="Center" Margin="0,2" IsEnabled="False"
+                               ToolTip="Ticked: Save Changes takes the blue daily chests out of your valley and the game stops putting new ones out. Untick to get them back.&#x0a;Tested in the game (PC, online): the removed chests stayed gone after the game saved. Not tested: several days in a row, offline copies of the game.&#x0a;Opening these chests needs the game's server; if you play online you lose their daily reward."/>
 
                     <!-- Row 5: player backpack slot count -->
                     <TextBlock Grid.Row="5" Grid.Column="0" Text="Backpack slots:" VerticalAlignment="Center" Margin="0,6"/>

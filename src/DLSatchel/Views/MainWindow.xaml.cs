@@ -304,6 +304,8 @@ namespace DDV_SaveEditor_G
             UpdateInventorySlotsComboBox();
             SlotUpgradeComboBox.IsEnabled = true;
             CustomSlotSizeButton.IsEnabled = true;
+            StopBlueChestsCheckBox.IsEnabled = BlueChests.CanChange(jsonData);
+            StopBlueChestsCheckBox.IsChecked = BlueChests.AreStopped(jsonData);
             ValidateSaveButton.IsEnabled = true;
             RestoreBackupButton.IsEnabled = true;
 
@@ -364,6 +366,7 @@ namespace DDV_SaveEditor_G
 
                 // Zapisz dane gracza (poziom, waluty, nazwa)
                 SavePlayerFields();
+                ApplyBlueChests();
 
                 var inventoryTable = (PlayerInventoryDataGrid.ItemsSource as DataView)?.Table;
                 if (inventoryTable != null)
@@ -852,6 +855,17 @@ namespace DDV_SaveEditor_G
             };
 
             PlayerModule.SavePlayerData(jsonData, playerData);
+        }
+
+        /// <summary>The "Blue chests: Stop them" box: only touches the save when its state differs from the save's.</summary>
+        private void ApplyBlueChests()
+        {
+            if (!StopBlueChestsCheckBox.IsEnabled || jsonData == null) return;
+            bool stop = StopBlueChestsCheckBox.IsChecked == true;
+            if (stop && (!BlueChests.AreStopped(jsonData) || BlueChests.Count(jsonData) > 0))
+                BlueChests.Stop(jsonData);
+            else if (!stop && BlueChests.AreStopped(jsonData))
+                BlueChests.Allow(jsonData, DateTime.UtcNow);
         }
 
         private bool ValidateBeforeSave(out string error)

@@ -121,6 +121,11 @@ namespace DDV_SaveEditor_G.Modules
                 if (PlayerFieldNames.TryGetValue(field, out var name)) return name;
             }
 
+            if (parts.Length >= 2 && parts[0] == "World" && parts[1] == "RecurringEvents")
+                return "Blue chests (when the game puts new ones out)";
+            if (parts.Length >= 2 && parts[0] == "World" && parts[1] == "GridCollection")
+                return "Things placed in your valley";
+
             // Two levels are enough to say where ("World › GridCollection"); deeper paths would list
             // every placed object or garden slot separately.
             return string.Join(" › ", parts.Take(2));
