@@ -606,49 +606,50 @@ namespace DDV_SaveEditor_G
 
         private void ApplyFilters()
         {
-            // Guard‑clauses
             if (ExcelDataGrid?.ItemsSource is not DataView view)
                 return;
 
+            view.RowFilter = BuildRowFilter(
+                SearchNameBox.Text, SearchIdBox.Text, CurrentCatalogRule(),
+                TypeComboBox.SelectedItem as string,
+                HideUnsafeCheckBox.IsChecked == true, HideCautionCheckBox.IsChecked == true,
+                HideTestCheckBox.IsChecked == true);
+        }
+
+        /// <summary>The item list's filter: the search boxes, the open tab and the Hide boxes.</summary>
+        internal static string BuildRowFilter(string? nameText, string? idText, string? categoryRule, string? type,
+                                              bool hideUnsafe, bool hideCaution, bool hideTest)
+        {
             var clauses = new List<string>();
 
-            /* 1 ▪ name  --------------------------------------------------- */
-            string name = LikeText(SearchNameBox.Text.Trim());
+            string name = LikeText((nameText ?? "").Trim());
             if (!string.IsNullOrEmpty(name))
-                clauses.Add(
-                    $"([NAME] LIKE '%{name}%' OR [LOCALIZED_DISPLAY_NAME] LIKE '%{name}%')");
+                clauses.Add($"([NAME] LIKE '%{name}%' OR [LOCALIZED_DISPLAY_NAME] LIKE '%{name}%')");
 
-            /* 2 ▪ ID  ------------------------------------------------------ */
-            string idPart = LikeText(SearchIdBox.Text.Trim());
+            string idPart = LikeText((idText ?? "").Trim());
             if (!string.IsNullOrEmpty(idPart))
                 clauses.Add($"[ID] LIKE '%{idPart}%'");
 
-            /* 3 ▪ scope to the selected inventory category ---------------- */
-            // TYPE alone is not enough for Companion: the game keeps pets and
-            // mounts in different save structures even though both use it.
-            // KIND / SUBTYPE / PLACEMENT come from the shared catalog taxonomy.
-            string? categoryRule = CurrentCatalogRule();
+            // TYPE alone is not enough for Companion: the game keeps pets and mounts in different
+            // save structures even though both use it. KIND / SUBTYPE / PLACEMENT come from the
+            // shared catalog taxonomy. Characters the editor sends as a letter belong to no tab,
+            // so a search finds them in every tab.
             if (!string.IsNullOrEmpty(categoryRule))
-                clauses.Add(categoryRule);
+            {
+                bool searching = name.Length > 0 || idPart.Length > 0;
+                clauses.Add(searching ? $"(({categoryRule}) OR {MailboxGifts.CatalogClause})" : categoryRule);
+            }
 
-            /* 4 ▪ type  ---------------------------------------------------- */
-            if (TypeComboBox.SelectedItem is string type && type != "All" && !string.IsNullOrEmpty(type))
+            if (!string.IsNullOrEmpty(type) && type != "All")
                 clauses.Add($"[TYPE] = '{type.Replace("'", "''")}'");
-
-            /* 5 ▪ unsafe --------------------------------------------------- */
-            if (HideUnsafeCheckBox.IsChecked == true)
+            if (hideUnsafe)
                 clauses.Add("[UNSAFE] = false");
-
-            /* 6 ▪ caution -------------------------------------------------- */
-            if (HideCautionCheckBox.IsChecked == true)
+            if (hideCaution)
                 clauses.Add("[SAFETY] <> 'CAUTION'");
-
-            /* 7 ▪ developer test assets ------------------------------------ */
-            if (HideTestCheckBox.IsChecked == true)
+            if (hideTest)   // developer test assets
                 clauses.Add("[IS_TEST] = false");
 
-            /* 8 ▪ apply / clear  ------------------------------------------ */
-            view.RowFilter = clauses.Count > 0 ? string.Join(" AND ", clauses) : string.Empty;
+            return string.Join(" AND ", clauses);
         }
 
         private string? CurrentCatalogRule() => CurrentTab switch
@@ -1524,11 +1525,12 @@ namespace DDV_SaveEditor_G
                 return;
             }
 
-            if (!long.TryParse(ItemIDTextBox.Text.Trim(), out long id) || id <= 0)
+            if (ItemIdFromText(ItemIDTextBox.Text, ItemDatabase.Table, out string idProblem) is not long id)
             {
-                MessageBox.Show("Enter a valid item ID.", "Invalid Item ID");
+                MessageBox.Show(idProblem, "Item ID");
                 return;
             }
+            ItemIDTextBox.Text = id.ToString();   // a typed name becomes the item's ID
 
             int amount = 1;
             if (!string.IsNullOrWhiteSpace(ItemAmountTextBox.Text) &&
@@ -1548,6 +1550,40 @@ namespace DDV_SaveEditor_G
             }
 
             AddById(id, amount);
+        }
+
+        /// <summary>
+        /// The ID in the Item ID box. A name typed there is looked up in the item lists: one item with
+        /// exactly that name gives its ID; none or several give the reason in <paramref name="problem"/>.
+        /// </summary>
+        internal static long? ItemIdFromText(string? text, DataTable? table, out string problem)
+        {
+            problem = "";
+            string typed = (text ?? "").Trim();
+            if (long.TryParse(typed, out long id))
+            {
+                if (id > 0) return id;
+                problem = "Enter a valid item ID.";
+                return null;
+            }
+            if (typed.Length == 0)
+            {
+                problem = "Click an item in the list first, or type its ID in Item ID.";
+                return null;
+            }
+
+            var ids = table == null ? new List<long>() : table.AsEnumerable()
+                .Where(r => string.Equals(r["LOCALIZED_DISPLAY_NAME"]?.ToString()?.Trim(), typed, StringComparison.OrdinalIgnoreCase))
+                .Select(r => long.TryParse(r["ID"]?.ToString(), out long v) ? v : 0)
+                .Where(v => v > 0)
+                .Distinct()
+                .ToList();
+            if (ids.Count == 1) return ids[0];
+
+            problem = ids.Count == 0
+                ? $"No item is called \"{typed}\". Search for it in the list, click it, then click Add item."
+                : $"{ids.Count} items are called \"{typed}\". Search for it in the list, click the one you want, then click Add item.";
+            return null;
         }
 
         private List<long> SelectedCatalogIds() =>

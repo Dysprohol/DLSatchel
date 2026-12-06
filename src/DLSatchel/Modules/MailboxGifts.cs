@@ -31,6 +31,10 @@ namespace DDV_SaveEditor_G.Modules
         /// <summary>True for items the editor hands over as a letter.</summary>
         public static bool IsGift(long id) => TestedCharacters.Contains(id);
 
+        /// <summary>Item list filter for these characters (the list keeps IDs as text).</summary>
+        public static string CatalogClause =>
+            "[ID] IN (" + string.Join(", ", TestedCharacters.OrderBy(id => id).Select(id => $"'{id}'")) + ")";
+
         private const long FourGuardiansMission = 2070001508;
         internal const string LetterTitle = "From your save editor";
         internal const string LetterMessage = "Claim this letter to get what you added.";

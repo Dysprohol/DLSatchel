@@ -133,7 +133,8 @@ the game by us.
 ## Flounder and Sebastian
 
 These two are characters, and the editor adds them in a different way: as a **letter in your mailbox**.
-Type the name in **Item name**, click **Add item** and **Save Changes**. In the game, open your mailbox
+Search for the name in **Item name** and click it in the list, or type **Flounder** or **Sebastian** (IDs
+10000049 and 10000050) in **Item ID**. Click **Add item** and **Save Changes**. In the game, open your mailbox
 and claim the letter "From your save editor" - the game then adds the character itself (tested in the
 game, version 1.26.2).
 
