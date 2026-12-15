@@ -61,17 +61,27 @@ namespace DDV_SaveEditor_G
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
             Loaded -= MainWindow_Loaded;
-            bool needsLists = await TryAutoLoadExcelAsync();
+            try
+            {
+                bool needsLists = await TryAutoLoadExcelAsync();
 
-            // A save passed on the command line ("Open with", or dropped on the .exe).
-            string[] args = Environment.GetCommandLineArgs();
-            if (args.Length > 1 && File.Exists(args[1]))
-                LoadSave(args[1], quiet: true);
+                // A save passed on the command line ("Open with", or dropped on the .exe).
+                string[] args = Environment.GetCommandLineArgs();
+                if (args.Length > 1 && File.Exists(args[1]))
+                    LoadSave(args[1], quiet: true);
 
-            if (needsLists)
-                await OfferFirstDownloadAsync();
-            else
-                await CheckListsAtStartAsync();
+                if (needsLists)
+                    await OfferFirstDownloadAsync();
+                else
+                    await CheckListsAtStartAsync();
+            }
+            catch (Exception ex)
+            {
+                // An async void handler has nowhere to report to: without this the app-wide
+                // handler would close the editor (seen when downloading the lists at start).
+                System.Diagnostics.Debug.WriteLine($"Catalog startup step failed: {ex}");
+                DbStatusText.Text = "Your item lists could not be loaded. Check them in Sources…";
+            }
         }
 
         /// <summary>Loads the configured lists. Returns true when there are none yet.</summary>
@@ -127,12 +137,26 @@ namespace DDV_SaveEditor_G
 
         private void Sources_Click(object sender, RoutedEventArgs e)
         {
-            if (ListsBusyNote()) return;
-            var window = new SourcesWindow();
-            window.Owner = this;
-            window.ShowDialog();
-            if (ItemDatabase.Table is DataTable table)
-                ApplyCatalogTable(table);
+            try
+            {
+                if (ListsBusyNote()) return;
+                var window = new SourcesWindow();
+                window.Owner = this;
+                window.ShowDialog();
+                if (ItemDatabase.Table is DataTable table)
+                    ApplyCatalogTable(table);
+            }
+            catch (Exception ex)
+            {
+                // Adding/downloading a source must never close the editor (forum report):
+                // the lists themselves may already be downloaded and saved; only showing
+                // them here failed. ApplyCatalogTable is also called from try/catch sites,
+                // but this one (after the Sources dialog) was not.
+                System.Diagnostics.Debug.WriteLine($"Refreshing the main window after Sources failed: {ex}");
+                MessageBox.Show($"The item lists were updated, but the main window could not refresh them:\n{ex.Message}\n\n" +
+                                "Restarting the editor will show the new lists. Your save was not changed.",
+                                "Sources", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
 
         private async Task LoadConfiguredDatabaseAsync(SourcesConfig config, bool showErrors)

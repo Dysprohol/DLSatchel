@@ -30,10 +30,9 @@ namespace DDV_SaveEditor_G
             Closing += (_, e) => { if (_busy) e.Cancel = true; };
         }
 
+        // Guarded like the buttons: showing the sources must never close the whole editor.
         private async void SourcesWindow_Loaded(object sender, RoutedEventArgs e)
-        {
-            await RefreshAsync();
-        }
+            => await GuardAsync(RefreshAsync);
 
         private async Task RefreshAsync()
         {
@@ -91,11 +90,14 @@ namespace DDV_SaveEditor_G
             }
         }
 
+        // Guarded like the other buttons: adding a list must never close the whole editor.
+        // RefreshAsync used to run outside the try below, so a failure there reached the
+        // app-wide handler, which shut the editor down.
         private async void BtnAddFile_Click(object sender, RoutedEventArgs e)
-            => await PickAndLoadAsync("Add Item Lists", replaceCurrent: false);
+            => await GuardAsync(() => PickAndLoadAsync("Add Item Lists", replaceCurrent: false));
 
         private async void BtnReplaceFile_Click(object sender, RoutedEventArgs e)
-            => await PickAndLoadAsync("Use Only These Item Lists", replaceCurrent: true);
+            => await GuardAsync(() => PickAndLoadAsync("Use Only These Item Lists", replaceCurrent: true));
 
         private async Task PickAndLoadAsync(string title, bool replaceCurrent)
         {
@@ -109,11 +111,16 @@ namespace DDV_SaveEditor_G
 
             try
             {
+                SetBusy(true, "Loading the item lists…");
                 await ItemDatabase.LoadCatalogFilesAsync(dlg.FileNames, replaceCurrent);
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"The item list could not be read: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                SetBusy(false);
             }
             await RefreshAsync();
         }
@@ -290,7 +297,13 @@ namespace DDV_SaveEditor_G
             {
                 SetBusy(true);
                 results = await ListUpdates.UpdateAllAsync(config, CurrentItemCount,
-                    new Progress<string>(text => TxtSummary.Text = text));
+                    new Progress<string>(text =>
+                    {
+                        // A progress callback runs outside the awaited task: a failure here must
+                        // never reach the app-wide handler and close the editor mid-download.
+                        try { TxtSummary.Text = text; }
+                        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"List download progress failed: {ex.Message}"); }
+                    }));
                 SetBusy(true, "Reloading the item lists…");
                 await ItemDatabase.LoadFromConfigAsync(config);   // also keeps the links in sources.json
             }

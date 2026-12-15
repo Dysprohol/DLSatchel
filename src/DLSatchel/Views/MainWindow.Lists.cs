@@ -150,7 +150,12 @@ namespace DDV_SaveEditor_G
             try
             {
                 ListsNotice.Visibility = Visibility.Collapsed;
-                results = await ListUpdates.AddKnownListsAsync(config, new Progress<string>(text => DbStatusText.Text = text));
+                results = await ListUpdates.AddKnownListsAsync(config, new Progress<string>(text =>
+                {
+                    // Outside the awaited task: never let a status update close the editor.
+                    try { DbStatusText.Text = text; }
+                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"List download progress failed: {ex.Message}"); }
+                }));
                 if (results.Any(r => r.Updated))
                     await LoadConfiguredDatabaseAsync(config, showErrors: true);
             }
@@ -180,7 +185,12 @@ namespace DDV_SaveEditor_G
             {
                 ListsNotice.Visibility = Visibility.Collapsed;
                 results = await ListUpdates.UpdateAllAsync(config, CurrentItemCount,
-                    new Progress<string>(text => DbStatusText.Text = text));
+                    new Progress<string>(text =>
+                    {
+                        // Outside the awaited task: never let a status update close the editor.
+                        try { DbStatusText.Text = text; }
+                        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"List download progress failed: {ex.Message}"); }
+                    }));
                 if (results.Count > 0)
                     await LoadConfiguredDatabaseAsync(config, showErrors: !quiet);
             }
