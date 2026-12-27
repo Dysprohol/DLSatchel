@@ -768,11 +768,11 @@ namespace DDV_SaveEditor_G
             // reapply its subtype-specific scope even when SelectedItem is unchanged.
             ApplyFilters();
 
-            // Mounts can be added (experimental) but not removed; tools and presets likewise.
+            // Mounts can be added (experimental) but not removed; tools likewise.
             bool readOnlyTab = IsCurrentStorageTab &&
                 (!TryGetCurrentStorageInfo(out var storageInfo) || !ListInventoryModule.IsEditableType(storageInfo.ItemType));
             AddItemButton.IsEnabled = !readOnlyTab;
-            RemoveSelectedButton.IsEnabled = !readOnlyTab && CurrentTab is not ("Tools" or "Presets" or "Mounts");
+            RemoveSelectedButton.IsEnabled = !readOnlyTab && CurrentTab is not ("Tools" or "Mounts");
             UpdateCollectionHelpText();
             ApplyCollectionFilter();
         }
@@ -975,19 +975,20 @@ namespace DDV_SaveEditor_G
             if (suppressSlotEvent || jsonData == null || SlotUpgradeComboBox.SelectedItem is not ComboBoxItem selected)
                 return;
 
-            if (!int.TryParse(selected.Tag?.ToString(), out int slots) || slots == InventoryModule.GetSlotSize(jsonData))
+            if (!int.TryParse(selected.Tag?.ToString(), out int bought) || bought == InventoryModule.GetBoughtSize(jsonData))
                 return;
 
             var table = InventoryTable;
-            if (table != null && HasOccupiedSlotsBeyond(table, slots))
+            if (table != null && HasOccupiedSlotsBeyond(table, bought + InventoryModule.GetPetBonusSlots(jsonData)))
             {
                 MessageBox.Show("Move or remove items from the last backpack slots first. The smaller size would cut off an occupied slot.",
                     "Backpack Slots in Use", MessageBoxButton.OK, MessageBoxImage.Warning);
                 UpdateInventorySlotsComboBox();
                 return;
             }
-            if (table != null) InventoryModule.SaveInventory(jsonData, table, slots);
+            if (table != null) InventoryModule.SetBoughtSize(jsonData, table, bought);
             RefreshInventoryDataGrid();
+            UpdateInventorySlotsComboBox();
         }
 
         private static bool HasOccupiedSlotsBeyond(DataTable table, int slotSize)
@@ -1006,7 +1007,13 @@ namespace DDV_SaveEditor_G
         private void UpdateInventorySlotsComboBox()
         {
             if (jsonData == null) return;
-            int slotSize = InventoryModule.GetSlotSize(jsonData);
+            // The list shows what was bought; slots from pets assigned to villagers come on top (game code).
+            int slotSize = InventoryModule.GetBoughtSize(jsonData);
+            int petSlots = InventoryModule.GetPetBonusSlots(jsonData);
+            SlotUpgradeComboBox.ToolTip = petSlots != 0
+                ? $"The backpack you bought. Your save adds {petSlots} slots for pets assigned to villagers " +
+                  $"({slotSize + petSlots} in all); the game counts those again each time it loads."
+                : "The backpack you bought. Pets you assign to villagers add slots on top.";
             suppressSlotEvent = true;
             try
             {
@@ -1018,7 +1025,7 @@ namespace DDV_SaveEditor_G
                     .FirstOrDefault(i => int.TryParse(i.Tag?.ToString(), out int n) && n == slotSize);
                 if (selected == null)
                 {
-                    selected = new ComboBoxItem { Content = $"Custom ({slotSize} Slots)", Tag = slotSize };
+                    selected = new ComboBoxItem { Content = $"Custom ({slotSize} slots, the game makes it {InventoryModule.GameRoundsTo(slotSize)})", Tag = slotSize };
                     SlotUpgradeComboBox.Items.Add(selected);
                 }
                 SlotUpgradeComboBox.SelectedItem = selected;
@@ -1029,18 +1036,18 @@ namespace DDV_SaveEditor_G
         private void CustomSlotSizeButton_Click(object sender, RoutedEventArgs e)
         {
             if (jsonData == null) return;
-            int currentSize = InventoryModule.GetSlotSize(jsonData);
+            int currentSize = InventoryModule.GetBoughtSize(jsonData);
             int? requestedSize = PromptForCustomSlotSize(currentSize);
-            if (requestedSize is not int slots) return;
+            if (requestedSize is not int bought) return;
 
             var table = InventoryTable;
-            if (table != null && HasOccupiedSlotsBeyond(table, slots))
+            if (table != null && HasOccupiedSlotsBeyond(table, bought + InventoryModule.GetPetBonusSlots(jsonData)))
             {
                 MessageBox.Show("Move or remove items from the last backpack slots first. The selected size would cut off occupied slots.",
                     "Backpack Slots in Use", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            if (table != null) InventoryModule.SaveInventory(jsonData, table, slots);
+            if (table != null) InventoryModule.SetBoughtSize(jsonData, table, bought);
             RefreshInventoryDataGrid();
             UpdateInventorySlotsComboBox();
         }
@@ -1069,7 +1076,8 @@ namespace DDV_SaveEditor_G
             layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var prompt = new TextBlock
             {
-                Text = $"Number of backpack slots (the game itself goes up to {SlotUpgradeComboBox.Items.OfType<ComboBoxItem>().Select(i => int.TryParse(i.Tag?.ToString(), out int n) ? n : 0).DefaultIfEmpty(42).Max()}):",
+                Text = $"Backpack slots you bought (the game has {string.Join(", ", InventoryModule.GameBackpackSizes)}; " +
+                       "slots from pets come on top):",
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 8),
                 VerticalAlignment = VerticalAlignment.Center
@@ -1109,9 +1117,14 @@ namespace DDV_SaveEditor_G
                 int max = SlotUpgradeComboBox.Items.OfType<ComboBoxItem>()
                     .Select(i => int.TryParse(i.Tag?.ToString(), out int n) ? n : 0).DefaultIfEmpty(42).Max();
                 bool number = int.TryParse(sizeBox.Text, out int value) && value > 0;
-                bool proceed = number && (value <= max || MessageBox.Show(dialog,
-                    $"The game sets the backpack back to {max} on its next save. " +
-                    $"Items beyond slot {max} are moved into free slots if there is room, otherwise deleted.\n\nUse {value} anyway?",
+                string? rounding = !number || InventoryModule.GameBackpackSizes.Contains(value) ? null
+                    : value > max
+                        ? $"The game sets the backpack back to {max} on its next save. " +
+                          $"Items beyond slot {max} are moved into free slots if there is room, otherwise deleted."
+                        : $"The game only has backpacks of {string.Join(", ", InventoryModule.GameBackpackSizes)} slots. " +
+                          $"When it loads the save it makes this {InventoryModule.GameRoundsTo(value)} (from the game's code).";
+                bool proceed = number && (rounding == null || MessageBox.Show(dialog,
+                    $"{rounding}\n\nUse {value} anyway?",
                     "Backpack Size", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes);
                 if (!proceed)
                 {
@@ -1877,7 +1890,13 @@ namespace DDV_SaveEditor_G
                     MessageBox.Show("Tools and accessories can be added, but not removed: the game links tools to upgrades and to the one in use.", "Can't Remove");
                     return;
                 case "Presets":
-                    MessageBox.Show("Presets can be added, but not removed.", "Can't Remove");
+                    var presetIds = PresetsDataGrid.SelectedItems.OfType<DataRowView>()
+                        .Select(rv => Convert.ToInt64(rv["Preset ID"])).ToList();
+                    if (jsonData == null || presetIds.Count == 0) { MessageBox.Show("Select a preset to remove.", "Nothing Selected"); return; }
+                    int removedPresets = PresetModule.Remove(jsonData, presetIds);
+                    PopulatePresets();
+                    ShowRemoved(removedPresets);
+                    AddStatusText.Text += " Furniture you got with a preset stays.";
                     return;
                 case "Pets":
                     var pets = PetDataGrid.SelectedItems.Cast<DataRowView>().ToList();

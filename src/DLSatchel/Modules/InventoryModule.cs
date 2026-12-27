@@ -28,6 +28,27 @@ namespace DDV_SaveEditor_G.Modules
         public static int GetSlotSize(JObject json)
             => Container(json)?["Size"]?.ToObject<int>() ?? 0;
 
+        /// <summary>The backpack sizes the game knows: the start and its three upgrades (game data, 1.26.2).</summary>
+        internal static readonly int[] GameBackpackSizes = { 21, 28, 35, 42 };
+
+        /// <summary>Slots from pets assigned to villagers (ExtraSize). The game recounts them on every load.</summary>
+        public static int GetPetBonusSlots(JObject json)
+            => Container(json)?["ExtraSize"]?.Type == JTokenType.Integer ? Container(json)!["ExtraSize"]!.ToObject<int>() : 0;
+
+        /// <summary>
+        /// The bought backpack: Size minus ExtraSize. The game reads it this way on every load and rounds it
+        /// down to 21, 28, 35 or 42 (game code, Profile.ResyncBackpackExtraSize).
+        /// </summary>
+        public static int GetBoughtSize(JObject json) => GetSlotSize(json) - GetPetBonusSlots(json);
+
+        /// <summary>The bought size the game makes of <paramref name="bought"/> when it loads the save.</summary>
+        public static int GameRoundsTo(int bought)
+            => GameBackpackSizes.Where(size => size <= bought).DefaultIfEmpty(GameBackpackSizes[0]).Max();
+
+        /// <summary>Sets the bought backpack size; the pet slots stay on top of it.</summary>
+        public static void SetBoughtSize(JObject jsonData, DataTable inventoryTable, int bought)
+            => SaveInventory(jsonData, inventoryTable, bought + GetPetBonusSlots(jsonData));
+
         /// <summary>JSON → DataTable (wszystkie sloty, puste jako "0").</summary>
         public static DataTable? MapInventory(JObject jsonData)
         {

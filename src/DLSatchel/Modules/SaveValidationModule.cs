@@ -179,30 +179,46 @@ namespace DDV_SaveEditor_G.Modules
         }
 
         /// <summary>
-        /// A backpack bigger than the game's largest. The game counts ExtraSize as part of Size, sets a bigger
-        /// one back to 42 on its next save, and deletes items beyond slot 42 when there is no free slot for them.
+        /// A backpack the game changes when it loads the save. The game counts what was bought as Size minus
+        /// ExtraSize (slots from pets assigned to villagers) and rounds it down to 21, 28, 35 or 42 (game code,
+        /// Profile.ResyncBackpackExtraSize). Above 42 it sets the backpack back and deletes items beyond slot 42
+        /// when there is no free slot for them (tested in the game with ExtraSize 0).
         /// </summary>
         private static void InspectBackpackSize(JObject player, List<SaveValidationIssue> issues)
         {
             if (player["ContainerInventories"]?["0"] is not JObject container) return;
-            // Measured in the game: Size above 42 is set back. What ExtraSize means is not known
-            // (one save has Size 42 with ExtraSize 43), so it is left out of the check.
             long size = ReadId(container["Size"]);
+            long extra = container["ExtraSize"]?.Type == JTokenType.Integer ? (long)container["ExtraSize"]! : 0;
+            long bought = size - extra;
             const int max = InventoryModule.GameMaxBackpackSlots;
-            if (size <= max) return;
+            string pets = extra != 0 ? $" ({size} slots minus {extra} from pets)" : "";
 
-            int beyond = container["Inventory"] is JArray slots
-                ? slots.Skip(max).Count(slot => slot is JObject s && ReadId(s["ItemID"]) > 0)
-                : 0;
-            string advice = beyond > 0
-                ? $" {beyond} item(s) are beyond slot {max}: move them to the first {max} slots or set the backpack to {max}."
-                : $" Set the backpack to {max}.";
+            if (bought > max)
+            {
+                int beyond = container["Inventory"] is JArray slots
+                    ? slots.Skip((int)(max + extra)).Count(slot => slot is JObject s && ReadId(s["ItemID"]) > 0)
+                    : 0;
+                string advice = beyond > 0
+                    ? $" {beyond} item(s) are beyond slot {max + extra}: move them to the first {max + extra} slots or set the backpack to {max}."
+                    : $" Set the backpack to {max}.";
+                issues.Add(new()
+                {
+                    Level = SaveIssueLevel.Caution,
+                    Path = "Player.ContainerInventories.0",
+                    Message = $"Your backpack is set to {bought} bought slots{pets}; the game allows {max}. On its next save the game sets it back to {max} " +
+                              $"and deletes items beyond slot {max + extra} if there is no free slot for them.{advice}"
+                });
+                return;
+            }
+
+            if (InventoryModule.GameBackpackSizes.Contains((int)bought)) return;
+            int rounded = InventoryModule.GameRoundsTo((int)bought);
             issues.Add(new()
             {
                 Level = SaveIssueLevel.Caution,
                 Path = "Player.ContainerInventories.0",
-                Message = $"Your backpack is set to {size} slots; the game allows {max}. On its next save the game sets it back to {max} " +
-                          $"and deletes items beyond slot {max} if there is no free slot for them.{advice}"
+                Message = $"Your backpack counts as {bought} bought slots{pets}. The game only has {string.Join(", ", InventoryModule.GameBackpackSizes)}: " +
+                          $"when it loads the save it makes it {rounded} (from the game's code). Pick a size in Backpack slots to set it right."
             });
         }
 

@@ -12,7 +12,7 @@ Add items, clothes, furniture, companions and coins to your save on PC.
 <a href="https://ko-fi.com/Dysprohol"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-support-FF5E5B?logo=ko-fi&logoColor=white"></a>
 </p>
 
-![The editor with a save open](docs/img/screen-overview.png?v=1.6.6)
+![The editor with a save open](docs/img/screen-overview.png?v=1.6.7)
 
 Your whole game is kept in one file on your PC. DL Satchel opens that file and shows it as simple
 lists. You pick what you want, click **Save Changes**, start the game - and it is there.
@@ -50,13 +50,13 @@ handles that by itself. Before every save it makes a backup, so you can always g
    animals walking around your valley) are not companions: the editor won't add them, and **Check Save**
    finds any added before - tested in the game: even one empties the Companions list.
 
-   ![Finding and adding an item](docs/img/screen-add-item.png?v=1.6.6)
+   ![Finding and adding an item](docs/img/screen-add-item.png?v=1.6.7)
 
 6. To remove something, click a collection in the middle (for example **Furniture**) - it opens on the
    right - select the item there and click **Remove selected**. Looking for one item? Type its ID or part of
    its name in **Find** above the list. Coins and level are at the top left.
 
-   ![Your furniture](docs/img/screen-collection.png?v=1.6.6)
+   ![Your furniture](docs/img/screen-collection.png?v=1.6.7)
 
 7. Click **Save Changes**. The editor shows what will change (for example "Backpack") and asks you
    to confirm. Then start the game.
@@ -67,7 +67,7 @@ Things your character holds - umbrellas, parasols and the like - are **not cloth
 them together with your tools. Click **Tools & Accessories**, find the item and click
 **Add item**. It is added unequipped, so you pick it in the game.
 
-![Tools and accessories](docs/img/screen-tools.png?v=1.6.6)
+![Tools and accessories](docs/img/screen-tools.png?v=1.6.7)
 
 ## Decoration presets
 
@@ -77,10 +77,14 @@ the game's preset menu.
 A preset can only be placed if you own its furniture. When you add one, the editor shows which
 pieces you are missing and can add them to your furniture storage in one go.
 
+To take a preset out of the game's menu, select it and click **Remove selected**. Furniture you got
+with it stays. Tested in the game: the preset was gone from the menu and did not come back after the
+game saved.
+
 Most presets come from the shop. The ones the lists call "unreleased" are hidden at first: untick
 **Hide risky or unfinished items** to see them.
 
-![Decoration presets](docs/img/screen-presets-furniture.png?v=1.6.6)
+![Decoration presets](docs/img/screen-presets-furniture.png?v=1.6.7)
 
 ## Adding everything you're missing
 
@@ -178,10 +182,17 @@ you lose the daily reward from these chests.
 
 ## Backpack size
 
-The game's backpack goes up to 42 slots, and any size up to 42 works on any save, even a new one
-(tested). The editor lets you set more after a warning, but the game
-sets it back to 42 the next time it saves: items in the extra slots move to free slots if there is
-room, otherwise they are deleted. **Check Save** warns you about a backpack above 42.
+**Backpack slots** shows the backpack you bought: the game has 21, 28, 35 and 42 slots. Pets you assign
+to villagers add slots on top. The save keeps those apart and the game counts them again each time it
+loads, so the editor leaves them alone. Tested in the game: a save set to 42 slots, 14 of them from pets
+but with no pet assigned, opened with 28 slots and the Expand button. Set to 42 in the editor, it opened
+with 42.
+
+Any of the four sizes works on any save, even a new one (tested). A size in between is rounded down
+to one of them when the game loads the save (from the game's code, not tested). The editor lets you
+set more than 42 after a warning, but the game sets it back to 42 the next time it saves: items in the
+extra slots move to free slots if there is room, otherwise they are deleted. **Check Save** warns you
+about both.
 
 ## When the game updates
 

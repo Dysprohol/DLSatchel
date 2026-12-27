@@ -52,7 +52,7 @@ namespace DDV.SaveEditor.Tests
             var issue = Assert.Single(BackpackIssues(save));
 
             Assert.Equal(SaveIssueLevel.Caution, issue.Level);
-            Assert.Contains("set to 49 slots", issue.Message);
+            Assert.Contains("set to 49 bought slots", issue.Message);
             Assert.Contains("3 item(s) are beyond slot 42", issue.Message);
             Assert.Equal("Backpack", SaveDiffModule.Describe(save, issue.Path));
             Assert.True(JToken.DeepEquals(before, save));
@@ -75,13 +75,59 @@ namespace DDV.SaveEditor.Tests
             => Assert.Empty(BackpackIssues(Save(size, 0, 0, size - 1)));
 
         [Fact]
-        public void OnlySizeIsChecked_ExtraSizeIsLeftAlone()
+        public void PetSlotsAreNotCountedAsBought()
         {
-            // Measured: Size above 42 is set back by the game. ExtraSize's meaning is unknown (a real save
-            // has Size 42 with ExtraSize 43), so it neither causes nor hides a warning.
-            Assert.Empty(BackpackIssues(Save(42, 0, 0)));
-            Assert.Empty(BackpackIssues(Save(42, 43, 0)));
-            Assert.Single(BackpackIssues(Save(49, 7, 0)));
+            // Game code (Profile.ResyncBackpackExtraSize): bought = Size - ExtraSize.
+            Assert.Empty(BackpackIssues(Save(56, 14, 0)));
+            Assert.Empty(BackpackIssues(Save(49, 7, 0)));
+            Assert.Single(BackpackIssues(Save(56, 7, 0)));   // 49 bought
         }
+
+        [Theory]
+        [InlineData(42, 14, "counts as 28 bought slots (42 slots minus 14 from pets)", null)]
+        [InlineData(30, 0, "counts as 30 bought slots", "makes it 28")]
+        [InlineData(42, 43, "counts as -1 bought slots", "makes it 21")]
+        public void SizesTheGameDoesNotHaveAreReported(int size, int extra, string text, string? rounded)
+        {
+            var issues = BackpackIssues(Save(size, extra, 0));
+            if (rounded == null) { Assert.Empty(issues); return; }   // 28 is a real size: nothing to report
+            var issue = Assert.Single(issues);
+            Assert.Contains(text, issue.Message);
+            Assert.Contains(rounded, issue.Message);
+        }
+
+        [Fact]
+        public void BoughtSize_IsSizeMinusPetSlots_AndSettingItKeepsThePetSlots()
+        {
+            var save = Save(42, 14, 0);
+            Assert.Equal(28, InventoryModule.GetBoughtSize(save));
+            Assert.Equal(14, InventoryModule.GetPetBonusSlots(save));
+
+            var table = InventoryModule.MapInventory(save)!;
+            InventoryModule.SetBoughtSize(save, table, 42);
+
+            var backpack = (JObject)save["Player"]!["ContainerInventories"]!["0"]!;
+            Assert.Equal(56, (int)backpack["Size"]!);
+            Assert.Equal(14, (int)backpack["ExtraSize"]!);
+            Assert.Equal(42, InventoryModule.GetBoughtSize(save));
+        }
+
+        [Fact]
+        public void SaveWithoutExtraSize_HasNoPetSlots()
+        {
+            var save = Save(35, 0, 0);
+            ((JObject)save["Player"]!["ContainerInventories"]!["0"]!).Remove("ExtraSize");
+            Assert.Equal(35, InventoryModule.GetBoughtSize(save));
+        }
+
+        [Theory]
+        [InlineData(5, 21)]
+        [InlineData(21, 21)]
+        [InlineData(30, 28)]
+        [InlineData(41, 35)]
+        [InlineData(42, 42)]
+        [InlineData(99, 42)]
+        public void GameRoundsDownToItsOwnSizes(int bought, int expected)
+            => Assert.Equal(expected, InventoryModule.GameRoundsTo(bought));
     }
 }

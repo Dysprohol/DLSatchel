@@ -38,5 +38,27 @@ namespace DDV_SaveEditor_G.Modules
 
             return table;
         }
+
+        /// <summary>
+        /// Takes presets out of the unlocked list and out of the favourites. The game has no way to take a preset
+        /// back itself (game code: only UnlockPremadeDecorationPreset), so the editor edits the list. Furniture
+        /// that came with a preset stays. Returns how many presets were taken out.
+        /// </summary>
+        public static int Remove(JObject root, IEnumerable<long> ids)
+        {
+            if (ItemPlacement.PresetList(root) is not JArray presets) return 0;
+            var remove = ids.ToHashSet();
+            int removed = RemoveFrom(presets, remove);
+            if (root["Player"]?["PremadeDecorationPresets"]?["Favorites"] is JArray favorites)
+                RemoveFrom(favorites, remove);
+            return removed;
+        }
+
+        private static int RemoveFrom(JArray list, HashSet<long> ids)
+        {
+            var gone = list.Where(t => t.Type == JTokenType.Integer && ids.Contains((long)t)).ToList();
+            foreach (var token in gone) token.Remove();
+            return gone.Count;
+        }
     }
 }
